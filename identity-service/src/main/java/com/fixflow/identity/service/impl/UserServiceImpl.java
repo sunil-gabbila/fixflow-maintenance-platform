@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,6 +72,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN') or #p0 == authentication.principal.id")
     public UserResponse getUserById(Long id) {
         log.info("Fetching user with ID: {}", id);
 
@@ -85,6 +87,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
     public PageResponse<UserResponse> getUsers(int page, int size) {
         if (page < 0) {
             throw new IllegalArgumentException("Page index must be non-negative");
@@ -114,6 +117,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
     public List<UserResponse> getAllUsers() {
         log.info("Fetching all users");
 
@@ -127,6 +131,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN') or #p0 == authentication.principal.id")
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
         log.info("Updating user with ID: {}", id);
 
@@ -157,6 +162,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteUser(Long id) {
         log.info("Deleting user with ID: {}", id);
 
