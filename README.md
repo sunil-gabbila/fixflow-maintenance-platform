@@ -73,20 +73,31 @@ fixflow-maintenance-platform/
     └── api-documentation.md
 ```
 
-## System Overview
+## 1. Project Architecture
 
 ```text
-Client
-  │ Authorization: Bearer <JWT>
-  ▼
-Identity Service (:8081) ──► fixflow_identity_db
-  │ login/register
-  │ JWT_SECRET + JWT_EXPIRATION
-  ▼
-Complaint Service (:8082) ──► fixflow_complaints
+                         ┌─────────────────────────────┐
+                         │           Client            │
+                         └──────────────┬──────────────┘
+                                        │
+                 register/login        │ Bearer JWT
+                    ┌───────────────────┴────────────────────┐
+                    ▼                                        ▼
+      ┌──────────────────────────┐              ┌──────────────────────────┐
+      │ Identity Service :8081   │              │ Complaint Service :8082  │
+      │ /api/v1/auth, /users     │              │ /api/v1/complaints        │
+      └────────────┬─────────────┘              └─────────────┬────────────┘
+                   │                                          │
+                   ▼                                          ▼
+      ┌──────────────────────────┐              ┌──────────────────────────┐
+      │ fixflow_identity_db      │              │ fixflow_complaints       │
+      │ users, roles, user_roles │              │ complaints               │
+      └──────────────────────────┘              └──────────────────────────┘
 ```
 
-Both services validate the same JWT secret and use stateless Spring Security configurations. The complaint service authenticates the JWT, extracts the user ID and roles, and enforces ownership and role rules in the service layer.
+The Identity Service handles registration and login, then issues a signed JWT. Both services use stateless Spring Security and the same `JWT_SECRET`; the Complaint Service validates the token and uses its user ID and roles for access and ownership checks. Each service owns its own MySQL database. `reporter_user_id` in the complaint database identifies the user from the identity database but is not a cross-database foreign key.
+
+The API Gateway, Kafka integration, React client, and additional technician/work-order/notification/reporting services described in the architecture documents are not implemented in this repository version.
 
 - [Identity security configuration](./identity-service/src/main/java/com/fixflow/identity/config/SecurityConfig.java)
 - [Identity JWT filter](./identity-service/src/main/java/com/fixflow/identity/security/JwtAuthenticationFilter.java)
@@ -174,7 +185,7 @@ Complaint priorities:
 - `HIGH`
 - `CRITICAL`
 
-## API Endpoints
+## 2. API Requests and Responses
 
 ### Identity Service – port 8081
 
@@ -188,6 +199,84 @@ Complaint priorities:
 | `DELETE` | `/api/v1/users/{id}` | Delete a user |
 
 Code reference: [AuthController](./identity-service/src/main/java/com/fixflow/identity/controller/AuthController.java) and [UserController](./identity-service/src/main/java/com/fixflow/identity/controller/UserController.java).
+
+#### Register a user
+
+```http
+POST /api/v1/auth/register
+Content-Type: application/json
+```
+
+```json
+{
+  "firstName": "Alex",
+  "lastName": "Customer",
+  "email": "alex@example.com",
+  "password": "SecurePassword123",
+  "phoneNumber": "+15550100"
+}
+```
+
+Successful response (`201 Created`):
+
+```json
+{
+  "success": true,
+  "message": "User registered successfully",
+  "data": {
+    "id": 1,
+    "firstName": "Alex",
+    "lastName": "Customer",
+    "email": "alex@example.com",
+    "phoneNumber": "+15550100",
+    "roles": ["CUSTOMER"],
+    "createdAt": "2026-12-11T12:00:00",
+    "updatedAt": "2026-12-11T12:00:00"
+  },
+  "timestamp": "2026-12-11T12:00:00"
+}
+```
+
+#### Login
+
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+```
+
+```json
+{
+  "email": "alex@example.com",
+  "password": "SecurePassword123"
+}
+```
+
+Successful response (`200 OK`):
+
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "accessToken": "<signed-jwt>",
+    "tokenType": "Bearer",
+    "expiresIn": 86400000,
+    "user": {
+      "id": 1,
+      "firstName": "Alex",
+      "lastName": "Customer",
+      "email": "alex@example.com",
+      "phoneNumber": "+15550100",
+      "roles": ["CUSTOMER"],
+      "createdAt": "2026-12-11T12:00:00",
+      "updatedAt": "2026-12-11T12:00:00"
+    }
+  },
+  "timestamp": "2026-12-11T12:00:00"
+}
+```
+
+`expiresIn` is milliseconds. The default is `86400000` (24 hours), configurable with `JWT_EXPIRATION`.
 
 ### Complaint Service – port 8082
 
@@ -210,11 +299,112 @@ Every protected request should include:
 Authorization: Bearer <jwt-token>
 ```
 
-Complaint list filters include `page`, `size`, `status`, `category`, and `priority`. The API documentation also includes planned endpoints that are not implemented by this repository.
+#### Create a complaint
+
+```http
+POST /api/v1/complaints
+Authorization: Bearer <jwt-token>
+Content-Type: application/json
+```
+
+```json
+{
+  "title": "Leaking kitchen pipe",
+  "description": "There is a continuous leak below the kitchen sink.",
+  "category": "PLUMBING",
+  "priority": "HIGH",
+  "location": "Building A, Floor 2"
+}
+```
+
+Successful response (`201 Created`):
+
+```json
+{
+  "success": true,
+  "message": "Complaint created successfully",
+  "data": {
+    "complaintId": 1,
+    "referenceNumber": "FF-123456",
+    "reporterUserId": 1,
+    "title": "Leaking kitchen pipe",
+    "description": "There is a continuous leak below the kitchen sink.",
+    "category": "PLUMBING",
+    "priority": "HIGH",
+    "status": "OPEN",
+    "location": "Building A, Floor 2",
+    "createdAt": "2026-12-11T12:00:00",
+    "updatedAt": "2026-12-11T12:00:00"
+  },
+  "timestamp": "2026-12-11T12:00:00"
+}
+```
+
+#### List complaints
+
+```http
+GET /api/v1/complaints?page=0&size=10&status=OPEN&category=PLUMBING&priority=HIGH
+Authorization: Bearer <jwt-token>
+```
+
+Successful response (`200 OK`) returns the common API envelope around a paginated result:
+
+```json
+{
+  "success": true,
+  "message": "Complaints fetched successfully",
+  "data": {
+    "content": [
+      {
+        "complaintId": 1,
+        "referenceNumber": "FF-123456",
+        "reporterUserId": 1,
+        "title": "Leaking kitchen pipe",
+        "category": "PLUMBING",
+        "priority": "HIGH",
+        "status": "OPEN",
+        "location": "Building A, Floor 2",
+        "createdAt": "2026-12-11T12:00:00",
+        "updatedAt": "2026-12-11T12:00:00"
+      }
+    ],
+    "page": 0,
+    "size": 10,
+    "totalElements": 1,
+    "totalPages": 1,
+    "last": true
+  },
+  "timestamp": "2026-12-11T12:00:00"
+}
+```
+
+Complaint list filters include `page`, `size`, `status`, `category`, and `priority`. Response timestamps and generated IDs/references will vary. These examples show implemented DTOs; the API documentation also describes endpoints that are not implemented in this repository version.
 
 - [Implemented API documentation](./docs/api-documentation.md)
 - [Request and response DTO package](./complaint-service/src/main/java/com/fixflow/complaint/dto)
 - [Request and response DTO package](./identity-service/src/main/java/com/fixflow/identity/dto)
+
+## 3. Database Structure
+
+The services connect to separate MySQL databases: `fixflow_identity_db` and `fixflow_complaints`. Hibernate maps the tables from the JPA entities and `spring.jpa.hibernate.ddl-auto=update` updates the local schema on startup.
+
+### Identity database (`fixflow_identity_db`)
+
+| Table | Columns / relationship |
+|---|---|
+| `users` | `id` (primary key), `first_name`, `last_name`, `email` (unique), `password` (stored as a BCrypt hash), `phone_number`, `created_at`, `updated_at` |
+| `roles` | `id` (primary key), `name` (unique enum: `ADMIN`, `MANAGER`, `CUSTOMER`, `TECHNICIAN`) |
+| `user_roles` | Join table linking `users.id` and `roles.id` (many-to-many) |
+
+### Complaint database (`fixflow_complaints`)
+
+| Table | Columns / relationship |
+|---|---|
+| `complaints` | `complaint_id` (primary key), `reference_number` (unique), `reporter_user_id`, `title`, `description`, `category`, `priority`, `status`, `location`, `created_at`, `updated_at`, `deleted_at` |
+
+The complaint table has indexes on reporter, status, priority, category, and creation time. `category`, `priority`, and `status` are stored as enum strings. Current complaint categories are `ELECTRICAL`, `PLUMBING`, `HVAC`, `STRUCTURAL`, `IT`, `OTHER`; priorities are `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; statuses are `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`, `REJECTED`.
+
+This table list reflects the entities implemented in this repository. The [database design document](./docs/database-design.md) also contains a broader planned schema (for example, attachments, comments, work orders, and notifications); those tables are not part of the current service entities.
 
 ## Local Setup
 
@@ -341,7 +531,7 @@ The complaint service currently does not contain a `src/test` directory in this 
 - [Database design](./docs/database-design.md)
 - [API documentation](./docs/api-documentation.md)
 
-## Complete Code Reference
+## 4. Referenced Files (Supportive Links)
 
 ### Identity Service
 
@@ -386,3 +576,7 @@ The complaint service currently does not contain a `src/test` directory in this 
 ## License
 
 No license file is currently included in the repository.
+
+## 5. Conclusion
+
+FixFlow currently provides a runnable identity service and JWT-protected complaint service with separate MySQL databases. Use the API examples and source links in this README for the implemented behavior, and consult the architecture, requirements, and database documentation for the broader planned platform.
