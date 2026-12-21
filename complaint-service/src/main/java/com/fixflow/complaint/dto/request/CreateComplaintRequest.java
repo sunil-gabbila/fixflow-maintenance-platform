@@ -1,5 +1,6 @@
 package com.fixflow.complaint.dto.request;
 
+import com.fixflow.complaint.constant.ComplaintConstants;
 import com.fixflow.complaint.enums.ComplaintCategory;
 import com.fixflow.complaint.enums.ComplaintPriority;
 import jakarta.validation.constraints.NotBlank;
@@ -19,11 +20,13 @@ import lombok.Setter;
 public class CreateComplaintRequest {
 
     @NotBlank(message = "Title is required")
-    @Size(min = 3, max = 255, message = "Title must be between 3 and 255 characters")
+    @Size(min = ComplaintConstants.MIN_TITLE_LENGTH, max = ComplaintConstants.MAX_TITLE_LENGTH,
+            message = "Title must be between 3 and 255 characters")
     private String title;
 
     @NotBlank(message = "Description is required")
-    @Size(min = 10, max = 5000, message = "Description must be between 10 and 5000 characters")
+    @Size(min = ComplaintConstants.MIN_DESCRIPTION_LENGTH, max = ComplaintConstants.MAX_DESCRIPTION_LENGTH,
+            message = "Description must be between 10 and 5000 characters")
     private String description;
 
     @NotNull(message = "Category is required")
@@ -31,6 +34,6 @@ public class CreateComplaintRequest {
 
     private ComplaintPriority priority;
 
-    @Size(max = 255, message = "Location must not exceed 255 characters")
+    @Size(max = ComplaintConstants.MAX_LOCATION_LENGTH, message = "Location must not exceed 255 characters")
     private String location;
 }

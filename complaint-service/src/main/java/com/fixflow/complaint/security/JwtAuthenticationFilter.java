@@ -1,5 +1,6 @@
 package com.fixflow.complaint.security;
 
+import com.fixflow.complaint.constant.SecurityConstants;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,8 +25,6 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final String BEARER_PREFIX = "Bearer ";
-
     private final JwtService jwtService;
 
     @Override
@@ -38,12 +37,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authorizationHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
 
         if (authorizationHeader == null
-                || !authorizationHeader.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
+                || !authorizationHeader.regionMatches(true, 0, SecurityConstants.BEARER_PREFIX, 0,
+                        SecurityConstants.BEARER_PREFIX.length())) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String token = authorizationHeader.substring(BEARER_PREFIX.length()).trim();
+        String token = authorizationHeader.substring(SecurityConstants.BEARER_PREFIX.length()).trim();
         if (token.isEmpty()) {
             SecurityContextHolder.clearContext();
             filterChain.doFilter(request, response);

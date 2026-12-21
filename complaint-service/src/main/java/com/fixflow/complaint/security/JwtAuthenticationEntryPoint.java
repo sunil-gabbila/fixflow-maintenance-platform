@@ -1,5 +1,6 @@
 package com.fixflow.complaint.security;
 
+import com.fixflow.complaint.constant.ApiConstants;
 import com.fixflow.complaint.dto.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,9 +25,6 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
-    private static final String DEFAULT_UNAUTHORIZED_MESSAGE =
-            "Full authentication is required to access this resource";
-
     private final ObjectMapper objectMapper;
 
     @Override
@@ -47,7 +45,7 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 
-        ApiResponse<Void> apiResponse = ApiResponse.error(DEFAULT_UNAUTHORIZED_MESSAGE);
+        ApiResponse<Void> apiResponse = ApiResponse.error(ApiConstants.UNAUTHORIZED_MESSAGE);
 
         response.getWriter().write(objectMapper.writeValueAsString(apiResponse));
         response.getWriter().flush();

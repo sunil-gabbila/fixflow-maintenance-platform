@@ -1,0 +1,45 @@
+warning: in the working copy of 'identity-service/src/test/java/com/fixflow/identity/UserPaginationIntegrationTest.java', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/identity-service/src/test/java/com/fixflow/identity/UserPaginationIntegrationTest.java b/identity-service/src/test/java/com/fixflow/identity/UserPaginationIntegrationTest.java[m
+[1mindex 0019c53..67cdcc9 100644[m
+[1m--- a/identity-service/src/test/java/com/fixflow/identity/UserPaginationIntegrationTest.java[m
+[1m+++ b/identity-service/src/test/java/com/fixflow/identity/UserPaginationIntegrationTest.java[m
+[36m@@ -11,6 +11,8 @@[m [mimport org.junit.jupiter.api.Test;[m
+ import org.springframework.beans.factory.annotation.Autowired;[m
+ import org.springframework.boot.test.context.SpringBootTest;[m
+ import org.springframework.http.MediaType;[m
+[32m+[m[32mimport org.springframework.security.test.context.support.WithMockUser;[m
+[32m+[m[32mimport org.springframework.security.test.context.support.WithSecurityContextTestExecutionListener;[m
+ import org.springframework.test.context.TestExecutionListeners;[m
+ import org.springframework.test.context.support.DependencyInjectionTestExecutionListener;[m
+ import org.springframework.test.context.support.DirtiesContextTestExecutionListener;[m
+[36m@@ -20,6 +22,7 @@[m [mimport org.springframework.test.web.servlet.MockMvc;[m
+ import org.springframework.test.web.servlet.setup.MockMvcBuilders;[m
+ import org.springframework.web.context.WebApplicationContext;[m
+ [m
+[32m+[m[32mimport static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;[m
+ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;[m
+ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;[m
+ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;[m
+[36m@@ -29,8 +32,10 @@[m [mimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.[m
+         ServletTestExecutionListener.class,[m
+         DependencyInjectionTestExecutionListener.class,[m
+         DirtiesContextTestExecutionListener.class,[m
+[31m-        TransactionalTestExecutionListener.class[m
+[32m+[m[32m        TransactionalTestExecutionListener.class,[m
+[32m+[m[32m        WithSecurityContextTestExecutionListener.class[m
+ })[m
+[32m+[m[32m@WithMockUser(roles = "ADMIN")[m
+ class UserPaginationIntegrationTest {[m
+ [m
+     private MockMvc mockMvc;[m
+[36m@@ -46,7 +51,9 @@[m [mclass UserPaginationIntegrationTest {[m
+ [m
+     @BeforeEach[m
+     void setUp() {[m
+[31m-        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();[m
+[32m+[m[32m        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)[m
+[32m+[m[32m                .apply(springSecurity())[m
+[32m+[m[32m                .build();[m
+         userRepository.deleteAll();[m
+     }[m
+ [m

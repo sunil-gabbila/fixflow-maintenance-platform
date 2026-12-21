@@ -1,5 +1,6 @@
 package com.fixflow.complaint.security;
 
+import com.fixflow.complaint.constant.SecurityConstants;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jws;
@@ -38,20 +39,12 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    public static final String CLAIM_USER_ID = "userId";
-    public static final String CLAIM_ID_FALLBACK = "id";
-    public static final String CLAIM_ROLES = "roles";
-    public static final String CLAIM_AUTHORITIES_FALLBACK = "authorities";
+    public static final String CLAIM_USER_ID = SecurityConstants.CLAIM_USER_ID;
+    public static final String CLAIM_ID_FALLBACK = SecurityConstants.CLAIM_ID_FALLBACK;
+    public static final String CLAIM_ROLES = SecurityConstants.CLAIM_ROLES;
+    public static final String CLAIM_AUTHORITIES_FALLBACK = SecurityConstants.CLAIM_AUTHORITIES_FALLBACK;
 
-    private static final String ROLE_PREFIX = "ROLE_";
-    private static final int MIN_KEY_BYTES = 32; // 256 bits required for HS256
     private static final String EXPECTED_ALGORITHM = Jwts.SIG.HS256.getId();
-    private static final Set<String> RECOGNIZED_ROLES = Set.of(
-            "CUSTOMER",
-            "TECHNICIAN",
-            "MANAGER",
-            "ADMIN"
-    );
 
     private final SecretKey signingKey;
     private final JwtParser jwtParser;
@@ -74,7 +67,7 @@ public class JwtService {
             throw new IllegalArgumentException("JWT secret must be a valid Base64-encoded string", e);
         }
 
-        if (keyBytes.length < MIN_KEY_BYTES) {
+        if (keyBytes.length < SecurityConstants.MIN_KEY_BYTES) {
             throw new IllegalArgumentException(
                     "JWT secret key must be at least 256 bits (32 bytes) for HS256 algorithm");
         }
@@ -255,11 +248,11 @@ public class JwtService {
                 continue;
             }
             String normalized = rawRole.trim().toUpperCase(Locale.ROOT);
-            String baseRole = normalized.startsWith(ROLE_PREFIX)
-                    ? normalized.substring(ROLE_PREFIX.length())
+            String baseRole = normalized.startsWith(SecurityConstants.ROLE_PREFIX)
+                    ? normalized.substring(SecurityConstants.ROLE_PREFIX.length())
                     : normalized;
-            if (RECOGNIZED_ROLES.contains(baseRole)) {
-                authorities.add(new SimpleGrantedAuthority(ROLE_PREFIX + baseRole));
+            if (SecurityConstants.RECOGNIZED_ROLES.contains(baseRole)) {
+                authorities.add(new SimpleGrantedAuthority(SecurityConstants.ROLE_PREFIX + baseRole));
             }
         }
         return Collections.unmodifiableSet(authorities);

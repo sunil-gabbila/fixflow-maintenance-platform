@@ -1,5 +1,6 @@
 package com.fixflow.complaint.security;
 
+import com.fixflow.complaint.constant.ApiConstants;
 import com.fixflow.complaint.dto.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,9 +24,6 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class JwtAccessDeniedHandler implements AccessDeniedHandler {
 
-    private static final String DEFAULT_FORBIDDEN_MESSAGE =
-            "You do not have permission to access this resource";
-
     private final ObjectMapper objectMapper;
 
     @Override
@@ -45,7 +43,7 @@ public class JwtAccessDeniedHandler implements AccessDeniedHandler {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 
-        ApiResponse<Void> apiResponse = ApiResponse.error(DEFAULT_FORBIDDEN_MESSAGE);
+        ApiResponse<Void> apiResponse = ApiResponse.error(ApiConstants.FORBIDDEN_MESSAGE);
 
         response.getWriter().write(objectMapper.writeValueAsString(apiResponse));
         response.getWriter().flush();

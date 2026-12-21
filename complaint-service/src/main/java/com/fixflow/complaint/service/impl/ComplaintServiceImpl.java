@@ -1,5 +1,7 @@
 package com.fixflow.complaint.service.impl;
 
+import com.fixflow.complaint.constant.ComplaintConstants;
+import com.fixflow.complaint.constant.SecurityConstants;
 import com.fixflow.complaint.dto.request.CreateComplaintRequest;
 import com.fixflow.complaint.dto.request.UpdateComplaintRequest;
 import com.fixflow.complaint.dto.response.ComplaintResponse;
@@ -47,23 +49,9 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ComplaintServiceImpl implements ComplaintService {
 
-    private static final String ROLE_CUSTOMER = "CUSTOMER";
-    private static final String ROLE_TECHNICIAN = "TECHNICIAN";
-    private static final String ROLE_MANAGER = "MANAGER";
-    private static final String ROLE_ADMIN = "ADMIN";
-
-    private static final int MAX_PAGE_SIZE = 100;
-    private static final int MAX_REFERENCE_NUMBER_ATTEMPTS = 10;
-    private static final int REFERENCE_NUMBER_BOUND = 100_000;
-    private static final int MIN_TITLE_LENGTH = 3;
-    private static final int MAX_TITLE_LENGTH = 255;
-    private static final int MIN_DESCRIPTION_LENGTH = 10;
-    private static final int MAX_DESCRIPTION_LENGTH = 5000;
-    private static final int MAX_LOCATION_LENGTH = 255;
-
     private static final Sort DEFAULT_COMPLAINT_SORT = Sort.by(
-            Sort.Order.desc("createdAt"),
-            Sort.Order.desc("complaintId")
+            Sort.Order.desc(ComplaintConstants.CREATED_SORT_FIELD),
+            Sort.Order.desc(ComplaintConstants.ID_SORT_FIELD)
     );
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -99,7 +87,11 @@ public class ComplaintServiceImpl implements ComplaintService {
     @Transactional
     public ComplaintResponse createComplaint(CreateComplaintRequest request) {
         Long currentUserId = requireCurrentUserId();
-        if (!authenticatedUserProvider.hasAnyRole(ROLE_CUSTOMER, ROLE_TECHNICIAN, ROLE_MANAGER, ROLE_ADMIN)) {
+        if (!authenticatedUserProvider.hasAnyRole(
+                SecurityConstants.ROLE_CUSTOMER,
+                SecurityConstants.ROLE_TECHNICIAN,
+                SecurityConstants.ROLE_MANAGER,
+                SecurityConstants.ROLE_ADMIN)) {
             throw new AccessDeniedException("A recognized role is required to create a complaint");
         }
         if (request == null) {
@@ -109,14 +101,14 @@ public class ComplaintServiceImpl implements ComplaintService {
         String normalizedTitle = normalizeRequiredText(
                 request.getTitle(),
                 "Complaint title",
-                MIN_TITLE_LENGTH,
-                MAX_TITLE_LENGTH
+                ComplaintConstants.MIN_TITLE_LENGTH,
+                ComplaintConstants.MAX_TITLE_LENGTH
         );
         String normalizedDescription = normalizeRequiredText(
                 request.getDescription(),
                 "Complaint description",
-                MIN_DESCRIPTION_LENGTH,
-                MAX_DESCRIPTION_LENGTH
+                ComplaintConstants.MIN_DESCRIPTION_LENGTH,
+                ComplaintConstants.MAX_DESCRIPTION_LENGTH
         );
         if (request.getCategory() == null) {
             throw new IllegalArgumentException("Complaint category is required");
@@ -183,7 +175,10 @@ public class ComplaintServiceImpl implements ComplaintService {
             ComplaintCategory category,
             ComplaintPriority priority) {
         requireCurrentUserId();
-        if (!authenticatedUserProvider.hasAnyRole(ROLE_TECHNICIAN, ROLE_MANAGER, ROLE_ADMIN)) {
+        if (!authenticatedUserProvider.hasAnyRole(
+                SecurityConstants.ROLE_TECHNICIAN,
+                SecurityConstants.ROLE_MANAGER,
+                SecurityConstants.ROLE_ADMIN)) {
             throw new AccessDeniedException("Only staff roles may list all complaints");
         }
         validatePagination(page, size);
@@ -235,16 +230,16 @@ public class ComplaintServiceImpl implements ComplaintService {
                 ? normalizeRequiredText(
                         request.getTitle(),
                         "Complaint title",
-                        MIN_TITLE_LENGTH,
-                        MAX_TITLE_LENGTH
+                        ComplaintConstants.MIN_TITLE_LENGTH,
+                        ComplaintConstants.MAX_TITLE_LENGTH
                 )
                 : null;
         String normalizedDescription = request.getDescription() != null
                 ? normalizeRequiredText(
                         request.getDescription(),
                         "Complaint description",
-                        MIN_DESCRIPTION_LENGTH,
-                        MAX_DESCRIPTION_LENGTH
+                        ComplaintConstants.MIN_DESCRIPTION_LENGTH,
+                        ComplaintConstants.MAX_DESCRIPTION_LENGTH
                 )
                 : null;
         boolean hasLocationUpdate = request.getLocation() != null;
@@ -280,8 +275,10 @@ public class ComplaintServiceImpl implements ComplaintService {
             throw new IllegalArgumentException("New complaint status must not be null");
         }
 
-        boolean isManagerOrAdmin = authenticatedUserProvider.hasAnyRole(ROLE_MANAGER, ROLE_ADMIN);
-        boolean isTechnician = authenticatedUserProvider.hasAnyRole(ROLE_TECHNICIAN);
+        boolean isManagerOrAdmin = authenticatedUserProvider.hasAnyRole(
+                SecurityConstants.ROLE_MANAGER,
+                SecurityConstants.ROLE_ADMIN);
+        boolean isTechnician = authenticatedUserProvider.hasAnyRole(SecurityConstants.ROLE_TECHNICIAN);
         if (!isManagerOrAdmin && !isTechnician) {
             throw new AccessDeniedException("You do not have permission to update complaint status");
         }
@@ -354,10 +351,13 @@ public class ComplaintServiceImpl implements ComplaintService {
     }
 
     private void enforceReadAccess(Complaint complaint, Long currentUserId) {
-        if (authenticatedUserProvider.hasAnyRole(ROLE_TECHNICIAN, ROLE_MANAGER, ROLE_ADMIN)) {
+        if (authenticatedUserProvider.hasAnyRole(
+                SecurityConstants.ROLE_TECHNICIAN,
+                SecurityConstants.ROLE_MANAGER,
+                SecurityConstants.ROLE_ADMIN)) {
             return;
         }
-        if (authenticatedUserProvider.hasAnyRole(ROLE_CUSTOMER)
+        if (authenticatedUserProvider.hasAnyRole(SecurityConstants.ROLE_CUSTOMER)
                 && Objects.equals(complaint.getReporterUserId(), currentUserId)) {
             return;
         }
@@ -365,10 +365,12 @@ public class ComplaintServiceImpl implements ComplaintService {
     }
 
     private void enforceUpdateAccess(Complaint complaint, Long currentUserId) {
-        if (authenticatedUserProvider.hasAnyRole(ROLE_MANAGER, ROLE_ADMIN)) {
+        if (authenticatedUserProvider.hasAnyRole(
+                SecurityConstants.ROLE_MANAGER,
+                SecurityConstants.ROLE_ADMIN)) {
             return;
         }
-        if (authenticatedUserProvider.hasAnyRole(ROLE_CUSTOMER)) {
+        if (authenticatedUserProvider.hasAnyRole(SecurityConstants.ROLE_CUSTOMER)) {
             if (!Objects.equals(complaint.getReporterUserId(), currentUserId)) {
                 throw new AccessDeniedException("Customers can only update their own complaints");
             }
@@ -381,16 +383,16 @@ public class ComplaintServiceImpl implements ComplaintService {
     }
 
     private void enforceDeleteAccess(Complaint complaint, Long currentUserId) {
-        if (authenticatedUserProvider.hasAnyRole(ROLE_ADMIN)) {
+        if (authenticatedUserProvider.hasAnyRole(SecurityConstants.ROLE_ADMIN)) {
             return;
         }
-        if (authenticatedUserProvider.hasAnyRole(ROLE_MANAGER)) {
+        if (authenticatedUserProvider.hasAnyRole(SecurityConstants.ROLE_MANAGER)) {
             if (complaint.getStatus() != ComplaintStatus.OPEN) {
                 throw new AccessDeniedException("Managers can only delete complaints while status is OPEN");
             }
             return;
         }
-        if (authenticatedUserProvider.hasAnyRole(ROLE_CUSTOMER)) {
+        if (authenticatedUserProvider.hasAnyRole(SecurityConstants.ROLE_CUSTOMER)) {
             if (!Objects.equals(complaint.getReporterUserId(), currentUserId)) {
                 throw new AccessDeniedException("Customers can only delete their own complaints");
             }
@@ -408,16 +410,16 @@ public class ComplaintServiceImpl implements ComplaintService {
             ComplaintPriority priority) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(criteriaBuilder.isNull(root.get("deletedAt")));
+            predicates.add(criteriaBuilder.isNull(root.get(ComplaintConstants.DELETED_AT_FIELD)));
 
             if (status != null) {
-                predicates.add(criteriaBuilder.equal(root.get("status"), status));
+                predicates.add(criteriaBuilder.equal(root.get(ComplaintConstants.STATUS_FIELD), status));
             }
             if (category != null) {
-                predicates.add(criteriaBuilder.equal(root.get("category"), category));
+                predicates.add(criteriaBuilder.equal(root.get(ComplaintConstants.CATEGORY_FIELD), category));
             }
             if (priority != null) {
-                predicates.add(criteriaBuilder.equal(root.get("priority"), priority));
+                predicates.add(criteriaBuilder.equal(root.get(ComplaintConstants.PRIORITY_FIELD), priority));
             }
 
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
@@ -440,26 +442,26 @@ public class ComplaintServiceImpl implements ComplaintService {
     }
 
     private String selectAvailableReferenceNumber() {
-        for (int attempt = 1; attempt <= MAX_REFERENCE_NUMBER_ATTEMPTS; attempt++) {
+        for (int attempt = 1; attempt <= ComplaintConstants.MAX_REFERENCE_NUMBER_ATTEMPTS; attempt++) {
             String candidateReference = generateReferenceNumber();
             // Pre-check avoids obvious collisions; DB unique constraint remains the authoritative guard.
             if (!complaintRepository.existsByReferenceNumber(candidateReference)) {
                 return candidateReference;
             }
             log.debug("Reference number {} already exists during pre-check (attempt {}/{})",
-                    candidateReference, attempt, MAX_REFERENCE_NUMBER_ATTEMPTS);
+                    candidateReference, attempt, ComplaintConstants.MAX_REFERENCE_NUMBER_ATTEMPTS);
         }
 
         throw new IllegalStateException(
                 "Unable to generate a unique complaint reference number after "
-                        + MAX_REFERENCE_NUMBER_ATTEMPTS + " attempts"
+                        + ComplaintConstants.MAX_REFERENCE_NUMBER_ATTEMPTS + " attempts"
         );
     }
 
     private String generateReferenceNumber() {
         int year = Year.now().getValue();
-        int randomSuffix = SECURE_RANDOM.nextInt(REFERENCE_NUMBER_BOUND);
-        return String.format(Locale.ROOT, "FX-%04d-%05d", year, randomSuffix);
+        int randomSuffix = SECURE_RANDOM.nextInt(ComplaintConstants.REFERENCE_NUMBER_BOUND);
+        return String.format(Locale.ROOT, ComplaintConstants.REFERENCE_NUMBER_FORMAT, year, randomSuffix);
     }
 
     private void validateComplaintId(Long complaintId) {
@@ -472,8 +474,9 @@ public class ComplaintServiceImpl implements ComplaintService {
         if (page < 0) {
             throw new IllegalArgumentException("Page index must be non-negative");
         }
-        if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new IllegalArgumentException("Size must be between 1 and " + MAX_PAGE_SIZE);
+        if (size < 1 || size > ComplaintConstants.MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException(
+                    "Size must be between 1 and " + ComplaintConstants.MAX_PAGE_SIZE);
         }
     }
 
@@ -495,9 +498,10 @@ public class ComplaintServiceImpl implements ComplaintService {
             return null;
         }
         String trimmed = value.trim();
-        if (trimmed.length() > MAX_LOCATION_LENGTH) {
+        if (trimmed.length() > ComplaintConstants.MAX_LOCATION_LENGTH) {
             throw new IllegalArgumentException(
-                    "Complaint location must not exceed " + MAX_LOCATION_LENGTH + " characters"
+                    "Complaint location must not exceed "
+                            + ComplaintConstants.MAX_LOCATION_LENGTH + " characters"
             );
         }
         return trimmed;

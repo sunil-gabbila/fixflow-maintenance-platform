@@ -1,5 +1,6 @@
 package com.fixflow.complaint.entity;
 
+import com.fixflow.complaint.constant.ComplaintConstants;
 import com.fixflow.complaint.enums.ComplaintCategory;
 import com.fixflow.complaint.enums.ComplaintPriority;
 import com.fixflow.complaint.enums.ComplaintStatus;
@@ -55,7 +56,7 @@ public class Complaint {
     @Column(name = "reporter_user_id", nullable = false)
     private Long reporterUserId;
 
-    @Column(name = "title", nullable = false, length = 255)
+    @Column(name = "title", nullable = false, length = ComplaintConstants.MAX_TITLE_LENGTH)
     private String title;
 
     @Column(name = "description", nullable = false, columnDefinition = "TEXT")
@@ -75,7 +76,7 @@ public class Complaint {
     @Column(name = "status", nullable = false, length = 20)
     private ComplaintStatus status = ComplaintStatus.OPEN;
 
-    @Column(name = "location", length = 255)
+    @Column(name = "location", length = ComplaintConstants.MAX_LOCATION_LENGTH)
     private String location;
 
     @CreationTimestamp

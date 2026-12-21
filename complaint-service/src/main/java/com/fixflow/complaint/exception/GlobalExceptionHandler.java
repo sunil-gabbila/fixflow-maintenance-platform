@@ -1,5 +1,6 @@
 package com.fixflow.complaint.exception;
 
+import com.fixflow.complaint.constant.ApiConstants;
 import com.fixflow.complaint.dto.response.ApiResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -33,14 +34,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleAuthenticationException(AuthenticationException ex) {
         log.warn("Authentication failure ({})", ex.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("Authentication is required to access this resource"));
+                .body(ApiResponse.error(ApiConstants.AUTHENTICATION_REQUIRED_MESSAGE));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(AccessDeniedException ex) {
         String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
                 ? ex.getMessage()
-                : "You do not have permission to access this resource";
+                : ApiConstants.FORBIDDEN_MESSAGE;
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error(message));
     }
@@ -68,7 +69,7 @@ public class GlobalExceptionHandler {
             errors.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Validation failed", errors));
+                .body(ApiResponse.error(ApiConstants.VALIDATION_FAILED_MESSAGE, errors));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -92,7 +93,7 @@ public class GlobalExceptionHandler {
             errors.putIfAbsent(path, violation.getMessage());
         }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Validation failed", errors));
+                .body(ApiResponse.error(ApiConstants.VALIDATION_FAILED_MESSAGE, errors));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

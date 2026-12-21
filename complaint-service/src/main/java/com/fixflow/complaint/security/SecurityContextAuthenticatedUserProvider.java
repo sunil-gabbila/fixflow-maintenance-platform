@@ -1,5 +1,6 @@
 package com.fixflow.complaint.security;
 
+import com.fixflow.complaint.constant.SecurityConstants;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -16,14 +17,6 @@ import java.util.Set;
  */
 @Component
 public class SecurityContextAuthenticatedUserProvider implements AuthenticatedUserProvider {
-
-    private static final String ROLE_PREFIX = "ROLE_";
-    private static final Set<String> RECOGNIZED_ROLES = Set.of(
-            "CUSTOMER",
-            "TECHNICIAN",
-            "MANAGER",
-            "ADMIN"
-    );
 
     @Override
     public Long getCurrentUserId() {
@@ -90,9 +83,9 @@ public class SecurityContextAuthenticatedUserProvider implements AuthenticatedUs
             return null;
         }
         String normalized = rawRole.trim().toUpperCase(Locale.ROOT);
-        if (normalized.startsWith(ROLE_PREFIX)) {
-            normalized = normalized.substring(ROLE_PREFIX.length());
+        if (normalized.startsWith(SecurityConstants.ROLE_PREFIX)) {
+            normalized = normalized.substring(SecurityConstants.ROLE_PREFIX.length());
         }
-        return RECOGNIZED_ROLES.contains(normalized) ? normalized : null;
+        return SecurityConstants.RECOGNIZED_ROLES.contains(normalized) ? normalized : null;
     }
 }
