@@ -1,5 +1,8 @@
 package com.fixflow.identity.service.impl;
 
+import com.fixflow.identity.constant.ErrorConstants;
+import com.fixflow.identity.constant.PaginationConstants;
+import com.fixflow.identity.constant.SecurityConstants;
 import com.fixflow.identity.dto.request.RegisterRequest;
 import com.fixflow.identity.dto.request.UpdateUserRequest;
 import com.fixflow.identity.dto.response.PageResponse;
@@ -44,7 +47,7 @@ public class UserServiceImpl implements UserService {
 
         if (userRepository.existsByEmail(normalizedEmail)) {
             log.warn("Registration failed. Email already exists: {}", normalizedEmail);
-            throw new DuplicateResourceException("Email '" + normalizedEmail + "' is already registered");
+            throw new DuplicateResourceException(String.format(ErrorConstants.EMAIL_ALREADY_REGISTERED, normalizedEmail));
         }
 
         Role customerRole = roleRepository.findByName(RoleName.CUSTOMER)
@@ -72,14 +75,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    @PreAuthorize("hasRole('ADMIN') or #p0 == authentication.principal.id")
+    @PreAuthorize(SecurityConstants.OWNER_OR_ADMIN_EXPRESSION)
     public UserResponse getUserById(Long id) {
         log.info("Fetching user with ID: {}", id);
 
         User user = userRepository.findById(id)
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", id);
-                    return new ResourceNotFoundException("User", "id", id);
+                    return new ResourceNotFoundException(ErrorConstants.USER_RESOURCE, ErrorConstants.ID_FIELD, id);
                 });
 
         return UserResponse.fromEntity(user);
@@ -87,13 +90,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize(SecurityConstants.ADMIN_ROLE_EXPRESSION)
     public PageResponse<UserResponse> getUsers(int page, int size) {
-        if (page < 0) {
-            throw new IllegalArgumentException("Page index must be non-negative");
+        if (page < PaginationConstants.MIN_PAGE) {
+            throw new IllegalArgumentException(PaginationConstants.PAGE_NEGATIVE_MESSAGE);
         }
-        if (size < 1 || size > 100) {
-            throw new IllegalArgumentException("Size must be between 1 and 100");
+        if (size < PaginationConstants.MIN_SIZE || size > PaginationConstants.MAX_SIZE) {
+            throw new IllegalArgumentException(PaginationConstants.SIZE_INVALID_MESSAGE);
         }
 
         log.info("Fetching users page {} with size {}", page, size);
@@ -117,7 +120,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize(SecurityConstants.ADMIN_ROLE_EXPRESSION)
     public List<UserResponse> getAllUsers() {
         log.info("Fetching all users");
 
@@ -131,21 +134,21 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    @PreAuthorize("hasRole('ADMIN') or #p0 == authentication.principal.id")
+    @PreAuthorize(SecurityConstants.OWNER_OR_ADMIN_EXPRESSION)
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
         log.info("Updating user with ID: {}", id);
 
         User user = userRepository.findById(id)
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", id);
-                    return new ResourceNotFoundException("User", "id", id);
+                    return new ResourceNotFoundException(ErrorConstants.USER_RESOURCE, ErrorConstants.ID_FIELD, id);
                 });
 
         String normalizedEmail = request.getEmail().trim().toLowerCase();
 
         if (userRepository.existsByEmailAndIdNot(normalizedEmail, id)) {
             log.warn("Update failed. Email already in use by another user: {}", normalizedEmail);
-            throw new DuplicateResourceException("Email '" + normalizedEmail + "' is already in use by another account");
+            throw new DuplicateResourceException(String.format(ErrorConstants.EMAIL_ALREADY_IN_USE, normalizedEmail));
         }
 
         user.setFirstName(request.getFirstName().trim());
@@ -162,14 +165,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize(SecurityConstants.ADMIN_ROLE_EXPRESSION)
     public void deleteUser(Long id) {
         log.info("Deleting user with ID: {}", id);
 
         User user = userRepository.findById(id)
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", id);
-                    return new ResourceNotFoundException("User", "id", id);
+                    return new ResourceNotFoundException(ErrorConstants.USER_RESOURCE, ErrorConstants.ID_FIELD, id);
                 });
 
         userRepository.delete(user);

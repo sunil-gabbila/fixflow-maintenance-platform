@@ -1,5 +1,6 @@
 package com.fixflow.identity.controller;
 
+import com.fixflow.identity.constant.ApiConstants;
 import com.fixflow.identity.dto.request.LoginRequest;
 import com.fixflow.identity.dto.request.RegisterRequest;
 import com.fixflow.identity.dto.response.ApiResponse;
@@ -30,7 +31,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
         log.info("Received registration request");
         UserResponse userResponse = userService.register(request);
-        ApiResponse<UserResponse> response = ApiResponse.success("User registered successfully", userResponse);
+        ApiResponse<UserResponse> response = ApiResponse.success(ApiConstants.USER_REGISTERED_SUCCESSFULLY, userResponse);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -38,7 +39,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
         log.info("Received login request");
         LoginResponse loginResponse = authService.login(request);
-        ApiResponse<LoginResponse> response = ApiResponse.success("Login successful", loginResponse);
+        ApiResponse<LoginResponse> response = ApiResponse.success(ApiConstants.LOGIN_SUCCESSFUL, loginResponse);
         return ResponseEntity.ok(response);
     }
 }

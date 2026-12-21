@@ -1,5 +1,7 @@
 package com.fixflow.identity.controller;
 
+import com.fixflow.identity.constant.ApiConstants;
+import com.fixflow.identity.constant.PaginationConstants;
 import com.fixflow.identity.dto.request.UpdateUserRequest;
 import com.fixflow.identity.dto.response.ApiResponse;
 import com.fixflow.identity.dto.response.PageResponse;
@@ -30,18 +32,18 @@ public class UserController {
     public ResponseEntity<ApiResponse<UserResponse>> getUserById(@PathVariable Long id) {
         log.debug("Received request to fetch user {}", id);
         UserResponse userResponse = userService.getUserById(id);
-        ApiResponse<UserResponse> response = ApiResponse.success("User fetched successfully", userResponse);
+        ApiResponse<UserResponse> response = ApiResponse.success(ApiConstants.USER_FETCHED_SUCCESSFULLY, userResponse);
         return ResponseEntity.ok(response);
     }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<UserResponse>>> getAllUsers(
-            @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "size", defaultValue = "10") int size) {
+            @RequestParam(value = PaginationConstants.PAGE_PARAM, defaultValue = PaginationConstants.DEFAULT_PAGE) int page,
+            @RequestParam(value = PaginationConstants.SIZE_PARAM, defaultValue = PaginationConstants.DEFAULT_SIZE) int size) {
         log.debug("Received request to fetch users page {} with size {}", page, size);
         PageResponse<UserResponse> pageResponse = userService.getUsers(page, size);
         ApiResponse<PageResponse<UserResponse>> response =
-                ApiResponse.success("Users fetched successfully", pageResponse);
+                ApiResponse.success(ApiConstants.USERS_FETCHED_SUCCESSFULLY, pageResponse);
         return ResponseEntity.ok(response);
     }
 
@@ -51,7 +53,7 @@ public class UserController {
             @Valid @RequestBody UpdateUserRequest request) {
         log.debug("Received request to update user {}", id);
         UserResponse userResponse = userService.updateUser(id, request);
-        ApiResponse<UserResponse> response = ApiResponse.success("User updated successfully", userResponse);
+        ApiResponse<UserResponse> response = ApiResponse.success(ApiConstants.USER_UPDATED_SUCCESSFULLY, userResponse);
         return ResponseEntity.ok(response);
     }
 
@@ -59,7 +61,7 @@ public class UserController {
     public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
         log.debug("Received request to delete user {}", id);
         userService.deleteUser(id);
-        ApiResponse<Void> response = ApiResponse.success("User deleted successfully", null);
+        ApiResponse<Void> response = ApiResponse.success(ApiConstants.USER_DELETED_SUCCESSFULLY, null);
         return ResponseEntity.ok(response);
     }
 }

@@ -1,5 +1,6 @@
 package com.fixflow.identity.entity;
 
+import com.fixflow.identity.constant.EntityConstants;
 import com.fixflow.identity.enums.RoleName;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,7 +19,7 @@ import lombok.Setter;
 import java.util.Objects;
 
 @Entity
-@Table(name = "roles")
+@Table(name = EntityConstants.ROLES_TABLE)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -31,7 +32,8 @@ public class Role {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "name", nullable = false, unique = true, length = 50)
+    @Column(name = EntityConstants.ROLE_NAME_COLUMN, nullable = false, unique = true,
+            length = EntityConstants.ROLE_NAME_MAX_LENGTH)
     private RoleName name;
 
     public Role(RoleName name) {

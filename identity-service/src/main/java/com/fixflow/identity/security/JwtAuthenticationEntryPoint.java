@@ -1,5 +1,7 @@
 package com.fixflow.identity.security;
 
+import com.fixflow.identity.constant.ApiConstants;
+import com.fixflow.identity.constant.SecurityConstants;
 import tools.jackson.databind.ObjectMapper;
 import com.fixflow.identity.dto.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +36,7 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
             AuthenticationException authException
     ) throws IOException {
         log.warn("Unauthorized access attempt to {}: {}", request.getRequestURI(),
-                authException != null ? authException.getMessage() : "Unauthenticated");
+                authException != null ? authException.getMessage() : ApiConstants.UNAUTHENTICATED);
 
         if (response.isCommitted()) {
             log.trace("Response already committed. Skipping authentication entry point handling.");
@@ -42,14 +44,14 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         }
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        response.setHeader(HttpHeaders.WWW_AUTHENTICATE, SecurityConstants.BEARER);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 
         ApiResponse<Void> apiResponse = ApiResponse.error(
                 authException != null && authException.getMessage() != null
                         ? authException.getMessage()
-                        : "Full authentication is required to access this resource"
+                        : ApiConstants.AUTHENTICATION_REQUIRED
         );
 
         response.getWriter().write(objectMapper.writeValueAsString(apiResponse));

@@ -1,5 +1,6 @@
 package com.fixflow.identity.security;
 
+import com.fixflow.identity.constant.SecurityConstants;
 import com.fixflow.identity.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -37,7 +38,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     public CustomUserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         if (username == null || username.trim().isEmpty()) {
             log.warn("Authentication failed: email parameter is null or empty");
-            throw new UsernameNotFoundException("Email cannot be empty");
+            throw new UsernameNotFoundException(SecurityConstants.EMAIL_CANNOT_BE_EMPTY);
         }
 
         String normalizedEmail = username.trim().toLowerCase(Locale.ROOT);
@@ -47,7 +48,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .map(CustomUserDetails::new)
                 .orElseThrow(() -> {
                     log.warn("Authentication failed: no account found for the provided email");
-                    return new UsernameNotFoundException("User not found");
+                    return new UsernameNotFoundException(SecurityConstants.USER_NOT_FOUND);
                 });
     }
 }

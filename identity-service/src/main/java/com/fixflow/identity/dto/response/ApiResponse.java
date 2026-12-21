@@ -1,5 +1,6 @@
 package com.fixflow.identity.dto.response;
 
+import com.fixflow.identity.constant.ApiConstants;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -34,7 +35,7 @@ public class ApiResponse<T> {
     }
 
     public static <T> ApiResponse<T> success(T data) {
-        return success("Operation successful", data);
+        return success(ApiConstants.OPERATION_SUCCESSFUL, data);
     }
 
     public static <T> ApiResponse<T> error(String message) {

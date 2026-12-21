@@ -1,5 +1,6 @@
 package com.fixflow.identity.exception;
 
+import com.fixflow.identity.constant.ApiConstants;
 import com.fixflow.identity.dto.response.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -40,7 +41,7 @@ public class GlobalExceptionHandler {
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
             errors.put(error.getField(), error.getDefaultMessage());
         }
-        ApiResponse<Map<String, String>> response = ApiResponse.error("Validation failed", errors);
+        ApiResponse<Map<String, String>> response = ApiResponse.error(ApiConstants.VALIDATION_FAILED, errors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
@@ -54,14 +55,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiResponse<Void>> handleBadCredentialsException(BadCredentialsException ex) {
         log.warn("Authentication failed due to invalid credentials");
-        ApiResponse<Void> response = ApiResponse.error("Invalid email or password");
+        ApiResponse<Void> response = ApiResponse.error(ApiConstants.INVALID_CREDENTIALS);
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiResponse<Void>> handleAuthenticationException(AuthenticationException ex) {
         log.warn("Authentication failed: {}", ex.getMessage());
-        ApiResponse<Void> response = ApiResponse.error("Invalid email or password");
+        ApiResponse<Void> response = ApiResponse.error(ApiConstants.INVALID_CREDENTIALS);
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
@@ -75,7 +76,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception ex) {
         log.error("Unexpected server error", ex);
-        ApiResponse<Void> response = ApiResponse.error("An unexpected error occurred: " + ex.getMessage());
+        ApiResponse<Void> response = ApiResponse.error(ApiConstants.UNEXPECTED_ERROR_PREFIX + ex.getMessage());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 }

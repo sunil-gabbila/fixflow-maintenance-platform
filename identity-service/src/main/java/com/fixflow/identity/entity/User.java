@@ -1,5 +1,7 @@
 package com.fixflow.identity.entity;
 
+import com.fixflow.identity.constant.EntityConstants;
+import com.fixflow.identity.constant.ValidationConstants;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -24,7 +26,7 @@ import java.util.Objects;
 import java.util.Set;
 
 @Entity
-@Table(name = "users")
+@Table(name = EntityConstants.USERS_TABLE)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -36,36 +38,36 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "first_name", nullable = false, length = 50)
+    @Column(name = EntityConstants.FIRST_NAME_COLUMN, nullable = false, length = ValidationConstants.FIRST_NAME_MAX_LENGTH)
     private String firstName;
 
-    @Column(name = "last_name", nullable = false, length = 50)
+    @Column(name = EntityConstants.LAST_NAME_COLUMN, nullable = false, length = ValidationConstants.LAST_NAME_MAX_LENGTH)
     private String lastName;
 
-    @Column(name = "email", nullable = false, unique = true, length = 100)
+    @Column(name = EntityConstants.EMAIL_COLUMN, nullable = false, unique = true, length = ValidationConstants.EMAIL_MAX_LENGTH)
     private String email;
 
-    @Column(name = "password", nullable = false, length = 255)
+    @Column(name = EntityConstants.PASSWORD_COLUMN, nullable = false, length = EntityConstants.PASSWORD_MAX_LENGTH)
     private String password;
 
-    @Column(name = "phone_number", length = 20)
+    @Column(name = EntityConstants.PHONE_NUMBER_COLUMN, length = ValidationConstants.PHONE_NUMBER_MAX_LENGTH)
     private String phoneNumber;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
-            name = "user_roles",
-            joinColumns = @JoinColumn(name = "user_id", referencedColumnName = "id"),
-            inverseJoinColumns = @JoinColumn(name = "role_id", referencedColumnName = "id")
+            name = EntityConstants.USER_ROLES_TABLE,
+            joinColumns = @JoinColumn(name = EntityConstants.USER_ID_COLUMN, referencedColumnName = EntityConstants.ID_COLUMN),
+            inverseJoinColumns = @JoinColumn(name = EntityConstants.ROLE_ID_COLUMN, referencedColumnName = EntityConstants.ID_COLUMN)
     )
     @Builder.Default
     private Set<Role> roles = new HashSet<>();
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = EntityConstants.CREATED_AT_COLUMN, nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = EntityConstants.UPDATED_AT_COLUMN, nullable = false)
     private LocalDateTime updatedAt;
 
     public void addRole(Role role) {

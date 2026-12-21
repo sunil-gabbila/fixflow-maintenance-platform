@@ -1,5 +1,6 @@
 package com.fixflow.identity.security;
 
+import com.fixflow.identity.constant.SecurityConstants;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,12 +33,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authorizationHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
 
         if (authorizationHeader == null
-                || !authorizationHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
+                || !authorizationHeader.regionMatches(true, 0, SecurityConstants.BEARER_PREFIX, 0,
+                        SecurityConstants.BEARER_PREFIX_LENGTH)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String token = authorizationHeader.substring(7).trim();
+        String token = authorizationHeader.substring(SecurityConstants.BEARER_PREFIX_LENGTH).trim();
 
         if (token.isEmpty()) {
             filterChain.doFilter(request, response);

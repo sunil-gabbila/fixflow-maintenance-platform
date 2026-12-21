@@ -1,5 +1,6 @@
 package com.fixflow.identity.security;
 
+import com.fixflow.identity.constant.SecurityConstants;
 import com.fixflow.identity.entity.Role;
 import com.fixflow.identity.entity.User;
 import org.springframework.security.core.CredentialsContainer;
@@ -26,7 +27,7 @@ public class CustomUserDetails implements UserDetails, CredentialsContainer {
     private final Collection<GrantedAuthority> authorities;
 
     public CustomUserDetails(User user) {
-        Objects.requireNonNull(user, "User cannot be null");
+        Objects.requireNonNull(user, SecurityConstants.USER_CANNOT_BE_NULL);
         this.id = user.getId();
         this.username = user.getEmail();
         this.password = user.getPassword();
@@ -44,7 +45,7 @@ public class CustomUserDetails implements UserDetails, CredentialsContainer {
 
         return roles.stream()
                 .filter(role -> role != null && role.getName() != null)
-                .map(role -> (GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + role.getName().name()))
+                .map(role -> (GrantedAuthority) new SimpleGrantedAuthority(SecurityConstants.ROLE_PREFIX + role.getName().name()))
                 .collect(Collectors.toUnmodifiableSet());
     }
 

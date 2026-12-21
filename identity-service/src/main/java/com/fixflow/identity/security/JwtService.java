@@ -1,5 +1,7 @@
 package com.fixflow.identity.security;
 
+import com.fixflow.identity.constant.JwtConstants;
+import com.fixflow.identity.constant.SecurityConstants;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -35,15 +37,15 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    public static final String CLAIM_USER_ID = "userId";
-    public static final String CLAIM_ROLES = "roles";
-    private static final int MIN_KEY_BYTES = 32; // 256 bits required for HS256
+    public static final String CLAIM_USER_ID = JwtConstants.CLAIM_USER_ID;
+    public static final String CLAIM_ROLES = JwtConstants.CLAIM_ROLES;
+    private static final int MIN_KEY_BYTES = JwtConstants.MIN_KEY_BYTES;
 
     private static final Set<String> RESERVED_CLAIMS = Set.of(
             CLAIM_USER_ID,
-            "id",
+            JwtConstants.CLAIM_ID,
             CLAIM_ROLES,
-            "authorities",
+            JwtConstants.CLAIM_AUTHORITIES,
             Claims.SUBJECT,
             Claims.EXPIRATION,
             Claims.ISSUED_AT,
@@ -60,10 +62,10 @@ public class JwtService {
 
     @Autowired
     public JwtService(
-            @Value("${jwt.secret}") String secret,
-            @Value("${jwt.expiration:86400000}") long expiration) {
+            @Value(JwtConstants.SECRET_PROPERTY) String secret,
+            @Value(JwtConstants.EXPIRATION_PROPERTY) long expiration) {
         if (expiration <= 0) {
-            throw new IllegalArgumentException("JWT expiration duration must be greater than zero");
+            throw new IllegalArgumentException(JwtConstants.EXPIRATION_INVALID);
         }
         this.secret = secret;
         this.expiration = expiration;
@@ -72,7 +74,7 @@ public class JwtService {
     }
 
     public JwtService(String secret) {
-        this(secret, 86400000L);
+        this(secret, JwtConstants.DEFAULT_EXPIRATION_MILLIS);
     }
 
     /**
@@ -84,19 +86,18 @@ public class JwtService {
      */
     private SecretKey initSigningKey(String secretKey) {
         if (secretKey == null || secretKey.isBlank()) {
-            throw new IllegalArgumentException("JWT secret cannot be null or empty");
+            throw new IllegalArgumentException(JwtConstants.SECRET_EMPTY);
         }
 
         byte[] keyBytes;
         try {
             keyBytes = Decoders.BASE64.decode(secretKey);
         } catch (Exception e) {
-            throw new IllegalArgumentException("JWT secret must be a valid Base64-encoded string", e);
+            throw new IllegalArgumentException(JwtConstants.SECRET_INVALID_BASE64, e);
         }
 
         if (keyBytes.length < MIN_KEY_BYTES) {
-            throw new IllegalArgumentException(
-                    "JWT secret key must be at least 256 bits (32 bytes) for HS256 algorithm");
+            throw new IllegalArgumentException(JwtConstants.SECRET_TOO_SHORT);
         }
 
         return Keys.hmacShaKeyFor(keyBytes);
@@ -146,12 +147,12 @@ public class JwtService {
      * @return compact signed JWT string
      */
     public String generateToken(Map<String, Object> extraClaims, CustomUserDetails userDetails, long expirationMillis) {
-        Objects.requireNonNull(userDetails, "UserDetails cannot be null");
+        Objects.requireNonNull(userDetails, SecurityConstants.USER_DETAILS_CANNOT_BE_NULL);
         if (expirationMillis <= 0) {
-            throw new IllegalArgumentException("JWT expiration duration must be greater than zero");
+            throw new IllegalArgumentException(JwtConstants.EXPIRATION_INVALID);
         }
         if (userDetails.getUsername() == null || userDetails.getUsername().isBlank()) {
-            throw new IllegalArgumentException("User email/username cannot be null or blank");
+            throw new IllegalArgumentException(SecurityConstants.USERNAME_CANNOT_BE_BLANK);
         }
 
         Map<String, Object> claims = new HashMap<>();
@@ -212,16 +213,16 @@ public class JwtService {
      * @return compact signed JWT string
      */
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails, long expirationMillis) {
-        Objects.requireNonNull(userDetails, "UserDetails cannot be null");
+        Objects.requireNonNull(userDetails, SecurityConstants.USER_DETAILS_CANNOT_BE_NULL);
         if (expirationMillis <= 0) {
-            throw new IllegalArgumentException("JWT expiration duration must be greater than zero");
+            throw new IllegalArgumentException(JwtConstants.EXPIRATION_INVALID);
         }
         if (userDetails instanceof CustomUserDetails customUserDetails) {
             return generateToken(extraClaims, customUserDetails, expirationMillis);
         }
 
         if (userDetails.getUsername() == null || userDetails.getUsername().isBlank()) {
-            throw new IllegalArgumentException("User email/username cannot be null or blank");
+            throw new IllegalArgumentException(SecurityConstants.USERNAME_CANNOT_BE_BLANK);
         }
 
         Map<String, Object> claims = new HashMap<>();
@@ -307,7 +308,7 @@ public class JwtService {
         return extractClaim(token, claims -> {
             Object userIdObj = claims.get(CLAIM_USER_ID);
             if (userIdObj == null) {
-                userIdObj = claims.get("id");
+                userIdObj = claims.get(JwtConstants.CLAIM_ID);
             }
             if (userIdObj == null) {
                 return null;
@@ -318,7 +319,7 @@ public class JwtService {
             try {
                 return Long.parseLong(userIdObj.toString());
             } catch (NumberFormatException e) {
-                log.warn("Failed to parse userId claim as Long: invalid numeric format");
+                log.warn(JwtConstants.USER_ID_PARSE_FAILED);
                 return null;
             }
         });
@@ -334,7 +335,7 @@ public class JwtService {
         return extractClaim(token, claims -> {
             Object rolesObj = claims.get(CLAIM_ROLES);
             if (rolesObj == null) {
-                rolesObj = claims.get("authorities");
+                rolesObj = claims.get(JwtConstants.CLAIM_AUTHORITIES);
             }
             if (rolesObj instanceof List<?> list) {
                 return list.stream().map(Object::toString).toList();
@@ -386,7 +387,7 @@ public class JwtService {
         } catch (ExpiredJwtException e) {
             return true;
         } catch (Exception e) {
-            log.warn("Token expiration check failed");
+            log.warn(JwtConstants.EXPIRATION_CHECK_FAILED);
             return true;
         }
     }
@@ -409,7 +410,7 @@ public class JwtService {
                     && username.equalsIgnoreCase(userDetails.getUsername())
                     && !isTokenExpired(token);
         } catch (JwtException | IllegalArgumentException e) {
-            log.warn("Token validation against UserDetails failed");
+            log.warn(JwtConstants.USER_DETAILS_VALIDATION_FAILED);
             return false;
         }
     }
@@ -424,7 +425,7 @@ public class JwtService {
      */
     public boolean validateToken(String token) {
         if (token == null || token.trim().isEmpty()) {
-            log.warn("JWT validation failed: token is null or empty");
+            log.warn(JwtConstants.TOKEN_NULL_OR_EMPTY);
             return false;
         }
 
@@ -432,17 +433,17 @@ public class JwtService {
             extractAllClaims(token);
             return true;
         } catch (ExpiredJwtException e) {
-            log.warn("JWT validation failed: token has expired");
+            log.warn(JwtConstants.TOKEN_EXPIRED);
         } catch (MalformedJwtException e) {
-            log.warn("JWT validation failed: token is malformed");
+            log.warn(JwtConstants.TOKEN_MALFORMED);
         } catch (SecurityException e) {
-            log.warn("JWT validation failed: signature validation failed");
+            log.warn(JwtConstants.SIGNATURE_INVALID);
         } catch (UnsupportedJwtException e) {
-            log.warn("JWT validation failed: unsupported token");
+            log.warn(JwtConstants.TOKEN_UNSUPPORTED);
         } catch (IllegalArgumentException e) {
-            log.warn("JWT validation failed: token argument is invalid");
+            log.warn(JwtConstants.TOKEN_ARGUMENT_INVALID);
         } catch (JwtException e) {
-            log.warn("JWT validation failed: invalid token");
+            log.warn(JwtConstants.TOKEN_INVALID);
         }
 
         return false;

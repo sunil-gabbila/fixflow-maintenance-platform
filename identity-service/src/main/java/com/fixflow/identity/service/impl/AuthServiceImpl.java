@@ -1,5 +1,7 @@
 package com.fixflow.identity.service.impl;
 
+import com.fixflow.identity.constant.ErrorConstants;
+import com.fixflow.identity.constant.SecurityConstants;
 import com.fixflow.identity.dto.request.LoginRequest;
 import com.fixflow.identity.dto.response.LoginResponse;
 import com.fixflow.identity.dto.response.UserResponse;
@@ -49,7 +51,8 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userDetails.getId())
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", userDetails.getId());
-                    return new ResourceNotFoundException("User", "id", userDetails.getId());
+                    return new ResourceNotFoundException(ErrorConstants.USER_RESOURCE, ErrorConstants.ID_FIELD,
+                            userDetails.getId());
                 });
 
         // 5. Generate JWT using the existing JwtService
@@ -62,7 +65,7 @@ public class AuthServiceImpl implements AuthService {
 
         return LoginResponse.builder()
                 .accessToken(accessToken)
-                .tokenType("Bearer")
+                .tokenType(SecurityConstants.BEARER)
                 .expiresIn(jwtService.getExpiration())
                 .user(userResponse)
                 .build();

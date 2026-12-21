@@ -1,5 +1,6 @@
 package com.fixflow.identity.dto.request;
 
+import com.fixflow.identity.constant.ValidationConstants;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -17,23 +18,26 @@ import lombok.Setter;
 @Builder
 public class RegisterRequest {
 
-    @NotBlank(message = "First name is required")
-    @Size(min = 2, max = 50, message = "First name must be between 2 and 50 characters")
+    @NotBlank(message = ValidationConstants.FIRST_NAME_REQUIRED)
+    @Size(min = ValidationConstants.FIRST_NAME_MIN_LENGTH, max = ValidationConstants.FIRST_NAME_MAX_LENGTH,
+            message = ValidationConstants.FIRST_NAME_SIZE)
     private String firstName;
 
-    @NotBlank(message = "Last name is required")
-    @Size(min = 1, max = 50, message = "Last name must be between 1 and 50 characters")
+    @NotBlank(message = ValidationConstants.LAST_NAME_REQUIRED)
+    @Size(min = ValidationConstants.LAST_NAME_MIN_LENGTH, max = ValidationConstants.LAST_NAME_MAX_LENGTH,
+            message = ValidationConstants.LAST_NAME_SIZE)
     private String lastName;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email should be valid")
-    @Size(max = 100, message = "Email must not exceed 100 characters")
+    @NotBlank(message = ValidationConstants.EMAIL_REQUIRED)
+    @Email(message = ValidationConstants.EMAIL_INVALID)
+    @Size(max = ValidationConstants.EMAIL_MAX_LENGTH, message = ValidationConstants.EMAIL_MAX_SIZE)
     private String email;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 100, message = "Password must be at least 6 characters")
+    @NotBlank(message = ValidationConstants.PASSWORD_REQUIRED)
+    @Size(min = ValidationConstants.PASSWORD_MIN_LENGTH, max = ValidationConstants.PASSWORD_MAX_LENGTH,
+            message = ValidationConstants.PASSWORD_MIN_SIZE)
     private String password;
 
-    @Pattern(regexp = "^$|^\\+?[0-9]{10,15}$", message = "Phone number must be a valid number between 10 and 15 digits")
+    @Pattern(regexp = ValidationConstants.PHONE_PATTERN, message = ValidationConstants.PHONE_INVALID)
     private String phoneNumber;
 }
