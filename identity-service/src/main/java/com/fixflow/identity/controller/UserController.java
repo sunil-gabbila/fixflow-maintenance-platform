@@ -7,6 +7,7 @@ import com.fixflow.identity.dto.response.UserResponse;
 import com.fixflow.identity.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
@@ -26,6 +28,7 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponse>> getUserById(@PathVariable Long id) {
+        log.debug("Received request to fetch user {}", id);
         UserResponse userResponse = userService.getUserById(id);
         ApiResponse<UserResponse> response = ApiResponse.success("User fetched successfully", userResponse);
         return ResponseEntity.ok(response);
@@ -35,6 +38,7 @@ public class UserController {
     public ResponseEntity<ApiResponse<PageResponse<UserResponse>>> getAllUsers(
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "10") int size) {
+        log.debug("Received request to fetch users page {} with size {}", page, size);
         PageResponse<UserResponse> pageResponse = userService.getUsers(page, size);
         ApiResponse<PageResponse<UserResponse>> response =
                 ApiResponse.success("Users fetched successfully", pageResponse);
@@ -45,6 +49,7 @@ public class UserController {
     public ResponseEntity<ApiResponse<UserResponse>> updateUser(
             @PathVariable Long id,
             @Valid @RequestBody UpdateUserRequest request) {
+        log.debug("Received request to update user {}", id);
         UserResponse userResponse = userService.updateUser(id, request);
         ApiResponse<UserResponse> response = ApiResponse.success("User updated successfully", userResponse);
         return ResponseEntity.ok(response);
@@ -52,6 +57,7 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
+        log.debug("Received request to delete user {}", id);
         userService.deleteUser(id);
         ApiResponse<Void> response = ApiResponse.success("User deleted successfully", null);
         return ResponseEntity.ok(response);
