@@ -145,6 +145,7 @@ public class ComplaintServiceImpl implements ComplaintService {
 
         Complaint complaint = findActiveComplaintById(complaintId);
         enforceReadAccess(complaint, currentUserId);
+        log.debug("Fetched complaint {} for user {}", complaintId, currentUserId);
 
         return ComplaintResponse.fromEntity(complaint);
     }
@@ -162,6 +163,7 @@ public class ComplaintServiceImpl implements ComplaintService {
                 .orElseThrow(() -> new ResourceNotFoundException("Complaint", "referenceNumber", normalizedReference));
 
         enforceReadAccess(complaint, currentUserId);
+        log.debug("Fetched complaint by reference {} for user {}", normalizedReference, currentUserId);
 
         return ComplaintResponse.fromEntity(complaint);
     }
@@ -186,6 +188,7 @@ public class ComplaintServiceImpl implements ComplaintService {
         Pageable pageable = PageRequest.of(page, size, DEFAULT_COMPLAINT_SORT);
         Specification<Complaint> specification = buildFilterSpecification(status, category, priority);
         Page<Complaint> pageResult = complaintRepository.findAll(specification, pageable);
+        log.debug("Listed {} complaints on page {} with size {}", pageResult.getTotalElements(), page, size);
 
         return toPageResponse(pageResult);
     }
@@ -201,6 +204,7 @@ public class ComplaintServiceImpl implements ComplaintService {
                 currentUserId,
                 pageable
         );
+        log.debug("Listed {} complaints for user {} on page {}", pageResult.getTotalElements(), currentUserId, page);
 
         return toPageResponse(pageResult);
     }

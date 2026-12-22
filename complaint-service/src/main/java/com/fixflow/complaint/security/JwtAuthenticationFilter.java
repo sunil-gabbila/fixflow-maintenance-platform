@@ -62,6 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
+            log.debug("JWT authentication succeeded for user {}", principal.getUserId());
         } catch (JwtException | IllegalArgumentException ex) {
             SecurityContextHolder.clearContext();
             log.debug("JWT authentication failed ({}): cleared security context", ex.getClass().getSimpleName());

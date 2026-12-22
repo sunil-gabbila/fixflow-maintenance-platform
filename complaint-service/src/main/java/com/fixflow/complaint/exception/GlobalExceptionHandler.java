@@ -42,12 +42,14 @@ public class GlobalExceptionHandler {
         String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
                 ? ex.getMessage()
                 : ApiConstants.FORBIDDEN_MESSAGE;
+        log.warn("Access denied: {}", message);
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error(message));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleResourceNotFoundException(ResourceNotFoundException ex) {
+        log.warn("Resource not found: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.error(ex.getMessage()));
     }
@@ -56,6 +58,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleInvalidStatusTransitionException(
             InvalidStatusTransitionException ex
     ) {
+        log.warn("Invalid status transition: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiResponse.error(ex.getMessage()));
     }
@@ -68,6 +71,7 @@ public class GlobalExceptionHandler {
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
             errors.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
+        log.warn("Validation failed for fields: {}", errors.keySet());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(ApiConstants.VALIDATION_FAILED_MESSAGE, errors));
     }
@@ -92,6 +96,7 @@ public class GlobalExceptionHandler {
                     : "parameter";
             errors.putIfAbsent(path, violation.getMessage());
         }
+        log.warn("Constraint violations: {}", errors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(ApiConstants.VALIDATION_FAILED_MESSAGE, errors));
     }
@@ -101,6 +106,7 @@ public class GlobalExceptionHandler {
         String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
                 ? ex.getMessage()
                 : "Invalid request argument";
+        log.warn("Invalid request argument: {}", message);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(message));
     }
@@ -109,6 +115,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleMissingServletRequestParameterException(
             MissingServletRequestParameterException ex
     ) {
+        log.warn("Missing required request parameter '{}'", ex.getParameterName());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error("Required request parameter '" + ex.getParameterName() + "' is missing"));
     }
@@ -130,6 +137,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleHttpRequestMethodNotSupportedException(
             HttpRequestMethodNotSupportedException ex
     ) {
+        log.warn("HTTP method '{}' is not supported", ex.getMethod());
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .body(ApiResponse.error("Request method '" + ex.getMethod() + "' is not supported"));
     }
